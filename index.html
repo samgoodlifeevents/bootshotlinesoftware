@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SOS Gift Finder</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a call-handler's console, calm under pressure
+   IDEA the switchboard card next to a red emergency phone, in Boots blue
+   PICTURE the three suggestion cards, large, with the words to say on each
+   COLOUR white ground, Boots blue band, phone red for priority and the SOS mark
+   TYPE Inter Tight + Inter
+   LAYOUT laptop: caller notes left, picks right; phone: notes, picks, log */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a1230);--ink:light-dark(#0d1633,#eef2ff);--mute:light-dark(#4d5878,#a9b4d6);--blue:light-dark(#0c2c84,#8fb0ff);--band:#0c2c84;--bandink:#ffffff;--panel:light-dark(#f1f4fb,#121c42);--line:light-dark(#d6ddef,#2a3766);--red:light-dark(#d6201f,#ff6b63);--redbg:light-dark(#fde9e8,#3a1420);--ok:light-dark(#0d7a4f,#5fd8a2);--okbg:light-dark(#e3f5ec,#103326);--card:light-dark(#ffffff,#0f1838)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.top{background:var(--band);color:var(--bandink);padding:14px max(4vw,16px) 0}
+.toprow{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:14px}
+.sos{width:46px;height:46px;flex:none}
+.brand h1{font-size:clamp(24px,3vw,32px)}
+.brand p{margin:2px 0 0;font-size:14px;opacity:.85}
+.stats{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.stat{text-align:right}
+.stat b{display:block;font:700 28px/1 "Inter Tight",sans-serif}
+.stat span{font-size:13px;opacity:.85}
+.wrapsw{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:8px 14px;font-size:14px;min-height:44px}
+.wrapsw input{width:18px;height:18px;accent-color:#fff}
+nav{display:flex;gap:4px;margin-top:12px;overflow-x:auto}
+nav a{color:var(--bandink);text-decoration:none;padding:12px 16px;border-radius:10px 10px 0 0;font-weight:600;white-space:nowrap;opacity:.8}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink);opacity:1}
+main{padding:20px max(4vw,16px) 40px;max-width:1320px;margin:0 auto}
+.view[hidden]{display:none}
+.finder{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px;align-items:start}
+@media(max-width:900px){.finder{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.say{border-left:4px solid var(--red);padding:6px 0 6px 12px;margin:0 0 14px;font-size:16px}
+.say small{display:block;color:var(--mute);font-size:13px;font-weight:600}
+label.lab{display:block;font-weight:600;font-size:14px;margin:12px 0 6px}
+textarea{width:100%;min-height:92px;resize:vertical;border:2px solid var(--line);border-radius:12px;padding:12px 14px;font-size:18px;background:var(--card)}
+textarea:focus{border-color:var(--blue);outline:none}
+.heard{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px;font-size:14px;color:var(--mute);align-items:center}
+.heard b{color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 13px;min-height:40px;font-size:14px;font-weight:500}
+.chip[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:var(--bg)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.btn{border:0;border-radius:12px;padding:11px 18px;min-height:46px;font-weight:600;background:var(--blue);color:var(--bg)}
+.btn.ghost{background:transparent;border:2px solid var(--line);color:var(--ink)}
+.btn.red{background:var(--red);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+.picks{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.deals{position:sticky;top:0;z-index:5;background:var(--band);color:#fff;border-radius:16px;padding:12px 14px;margin-bottom:12px;box-shadow:0 6px 0 var(--bg)}
+.deals h2{font-size:18px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.deals h2 span{font:600 13px/1.3 Inter,sans-serif}
+.deallist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:6px;margin:8px 0 0;padding:0;list-style:none}
+.deallist li{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:6px 9px;font-size:13px;line-height:1.3}
+.deallist li b{display:block;font-size:14px}
+.deallist li.wrapdeal{background:#d6201f;border-color:#d6201f}
+.dealnote{font-size:12.5px;opacity:.85;margin:8px 0 0}
+#dealTitle{font:700 18px/1.2 "Inter Tight",Inter,sans-serif}
+.dealhead{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.dealhead select{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:10px;padding:6px 8px;min-height:36px;font:600 13px Inter,sans-serif}
+.dealhead select option{color:#0d1633}
+.coming{font-size:13px;margin:8px 0 0;line-height:1.45}
+.coming b{font-weight:700}
+.coming:empty{display:none}
+.offerline{grid-column:1/-1;margin:0;font-size:14px;font-weight:600;color:var(--ok)}
+.offerline::before{content:"Offer to mention: ";color:var(--ink)}
+.dealnote:empty{display:none}
+.dealedit{margin-top:10px}
+.dealedit textarea{min-height:120px;font-size:15px;color:var(--ink)}
+.minibtn{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:10px;padding:6px 12px;min-height:36px;font-weight:600;font-size:13px}
+.bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;margin:0 0 10px}
+.bar span{font-size:14px;color:var(--mute)}
+.btn.shuffle{background:var(--red);color:#fff}
+.pick{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-content:start}
+.pick.lead{border:2px solid var(--blue)}
+.rank{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px;font-weight:600;color:var(--mute)}
+.tag{border-radius:6px;padding:2px 8px;font-size:12.5px;font-weight:600}
+.tag.here{background:var(--redbg);color:var(--red)}
+.tag.offer{background:var(--okbg);color:var(--ok)}
+.tag.frag{background:light-dark(#f3e8ff,#2e1747);color:light-dark(#6b21a8,#d8b4fe)}
+.tag.xmas{background:var(--okbg);color:var(--ok)}
+.tag.ai{background:var(--panel);color:var(--blue);border:1px solid var(--line)}
+.pick h3{font-size:18px;margin-top:4px}
+.meta{font-size:14px;color:var(--mute)}
+.price{text-align:right;align-self:start;padding-top:4px}
+.price b{display:block;font:700 22px/1 "Inter Tight",sans-serif;white-space:nowrap}
+.price s{font-size:14px;color:var(--mute);white-space:nowrap}
+.pitch{grid-column:1/-1;margin:8px 0 2px;font-size:15.5px;background:var(--panel);border-radius:10px;padding:10px 12px}
+.pitch::before{content:"Say: ";font-weight:700;color:var(--blue)}
+.foot{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;font-size:13px;color:var(--mute);margin-top:6px}
+.why{display:flex;gap:6px;flex-wrap:wrap}
+.why span{border:1px solid var(--line);border-radius:999px;padding:1px 8px}
+.liked{border:1px solid var(--line);background:transparent;border-radius:10px;padding:6px 12px;min-height:40px;font-size:14px;font-weight:600}
+.liked[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:var(--bg)}
+.empty{padding:28px;text-align:center;color:var(--mute);border:2px dashed var(--line);border-radius:16px}
+.close{margin-top:14px;background:var(--band);color:#fff;border-radius:16px;padding:16px 18px}
+.close p{margin:0 0 6px;font-size:17px}
+.close small{opacity:.8;font-size:13px;font-weight:600}
+.logbar{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.logbar .seg{display:flex;border:2px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{border:0;background:transparent;padding:10px 14px;min-height:42px;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--ok);color:var(--bg)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td input[type=text],td input[type=number]{width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 8px;background:var(--card);font-size:15px}
+td input[type=number]{max-width:96px;text-align:right}
+td input[type=checkbox]{width:20px;height:20px}
+.num{text-align:right;white-space:nowrap}
+.src{font-size:12.5px;white-space:nowrap}
+.src.typ{color:var(--red)}
+.head2{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:12px}
+.head2 h2{font-size:28px}
+.head2 p{margin:4px 0 0;color:var(--mute);max-width:70ch}
+.search{border:2px solid var(--line);border-radius:12px;padding:10px 12px;min-height:46px;background:var(--card);font-size:16px;width:min(320px,100%)}
+details.add{margin:16px 0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+details.add summary{font-weight:600;cursor:pointer;min-height:32px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:10px}
+.form label{font-size:13px;font-weight:600;display:grid;gap:4px}
+.form input,.form select{border:1px solid var(--line);border-radius:8px;padding:9px 10px;background:var(--card);font-size:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--panel);border-radius:14px;padding:14px 16px}
+.kpi b{display:block;font:700 32px/1.1 "Inter Tight",sans-serif}
+.kpi span{font-size:13px;color:var(--mute)}
+@media(max-width:600px){.deals{position:static}.pick{grid-template-columns:minmax(0,1fr)}.price{text-align:left;display:flex;gap:10px;align-items:baseline}.stat{text-align:left}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);font-weight:600;color:var(--mute);flex:none}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<div style="background:#ffd84a;color:#14161a;padding:10px max(4vw,16px);font-size:14px;font-weight:600">Preview for Boots and Global. Pick a day in the offers panel to see how Boots' offers change across 11 to 23 December. Product prices are a guide and will be checked against the Westfield store before go-live.</div>
+<header class="top">
+  <div class="toprow">
+    <div class="brand">
+      <svg class="sos" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#d6201f"/><path d="M13 20c0-4 5-7 11-7s11 3 11 7l-4 3-3-3h-8l-3 3z" fill="#fff"/><rect x="16" y="24" width="16" height="11" rx="3" fill="#fff"/><circle cx="24" cy="29.5" r="3" fill="#d6201f"/></svg>
+      <div><h1>SOS Gift Hotline</h1><p>The Gift Stop, outside Boots at Westfield London</p></div>
+    </div>
+    <div class="stats">
+      <label class="wrapsw"><input type="checkbox" id="wrap"> Gift wrapping in store today</label>
+      <div class="stat"><b id="todayCount">0</b><span>calls today</span></div>
+    </div>
+  </div>
+  <nav aria-label="Sections">
+    <a href="#finder" id="nav-finder">Gift finder</a>
+    <a href="#catalogue" id="nav-catalogue">Catalogue &amp; prices</a>
+    <a href="#log" id="nav-log">Call log</a>
+  </nav>
+</header>
+<main>
+  <section class="view" id="view-finder">
+    <div class="finder">
+      <div class="panel">
+        <p class="say"><small>Answer with</small>"Hello, you're through to the Boots SOS Gift Hotline! Who are we finding the perfect present for today?"</p>
+        <label class="lab" for="desc">What the caller says</label>
+        <textarea id="desc" placeholder="e.g. mum, 60s, loves a bath, about £30" autocomplete="off"></textarea>
+        <div class="heard" id="heard" aria-live="polite"></div>
+        <p class="note" id="exampleNote">Example call loaded. Press Next caller to clear it.</p>
+        <label class="lab">Who it's for</label>
+        <div class="chips" id="chipG"></div>
+        <label class="lab">Budget</label>
+        <div class="chips" id="chipB"></div>
+        <label class="lab">What they're into</label>
+        <div class="chips" id="chipI"></div>
+        <div class="row">
+          <button class="btn red" id="next">Next caller</button>
+          <button class="btn ghost" id="ask" hidden>Ask Claude for ideas</button>
+          <button class="btn ghost" id="more">Reshuffle</button>
+        </div>
+        <p class="note" id="askNote"></p>
+        <p class="note">Gifts only. If they ask about medicines or health, send them to the Boots pharmacy team in store.</p>
+      </div>
+      <div>
+        <section class="deals" id="deals" aria-label="Today's deals">
+          <h2><span id="dealTitle">Boots offers: mention one on every call</span> <span class="dealhead"><label for="dealDay" class="sr">Offers for</label><select id="dealDay"></select><span id="dealsUpd"></span></span></h2>
+          <ul class="deallist" id="dealList"></ul>
+          <p class="coming" id="dealComing"></p>
+          <p class="dealnote" id="dealNote"></p>
+          <div class="dealedit" id="dealEdit" hidden>
+            <label class="lab" for="dealText" style="color:#fff">One offer per line: headline | detail | from (DD/MM) | to (DD/MM) | applies to (xmas, premsets, premium, fragset, frag, premelec, no7, coreelec)</label>
+            <textarea id="dealText"></textarea>
+            <div class="row" style="margin-top:8px"><button class="minibtn" id="dealSave">Save for everyone</button><button class="minibtn" id="dealCancel">Cancel</button></div>
+          </div>
+        </section>
+        <div class="bar"><span id="roundInfo" aria-live="polite"></span><button class="btn shuffle" id="shuffleTop">Reshuffle: 6 new ideas</button></div>
+        <div class="picks" id="picks" aria-live="polite"></div>
+        <div class="close">
+          <small>Close the call</small>
+          <p>"Brilliant! Boots is right next to you. Just head straight in and ask a member of the team if you can't spot it."</p>
+          <p id="wrapLine" hidden>"And Boots are offering gift wrapping in store today, so it'll be ready to give."</p>
+          <p>"Happy shopping, and Merry Christmas from Boots!"</p>
+        </div>
+        <div class="logbar">
+          <span style="font-weight:600">Going in store?</span>
+          <div class="seg" id="instore" role="group" aria-label="Going in store?">
+            <button data-v="yes" aria-pressed="true">Yes</button><button data-v="maybe" aria-pressed="false">Maybe</button><button data-v="no" aria-pressed="false">No</button>
+          </div>
+          <button class="btn" id="logBtn">Log this call</button>
+        </div>
+        <p class="note">Prices are a guide. Offers change daily, so always say "check the shelf for today's price".</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="view-catalogue" hidden>
+    <div class="head2">
+      <div><h2>Catalogue &amp; prices</h2><p>Fix a price or offer, push a product to the top, or untick <b>In store</b> if Boots Westfield hasn't got it. Changes save for everyone using this page.</p></div>
+      <input class="search" id="catSearch" type="search" placeholder="Search products">
+    </div>
+    <p class="note" id="catStatus"></p>
+    <div class="scroll"><table class="stack" id="catTable"><thead><tr><th>Product</th><th>For</th><th class="num">Price £</th><th>Offer</th><th>Push</th><th>In store</th><th>Price source</th></tr></thead><tbody></tbody></table></div>
+    <details class="add"><summary>Add a product (e.g. a priority product from Boots)</summary>
+      <form id="addForm" class="form">
+        <label>Product name<input id="fN" required></label>
+        <label>Brand<input id="fB"></label>
+        <label>Price £<input id="fP" type="number" step="0.01" min="0" required></label>
+        <label>Offer<input id="fO" placeholder="e.g. 3 for 2"></label>
+        <label>For<select id="fG"><option value="u">Anyone</option><option value="f">Her</option><option value="m">Him</option><option value="kid">Kids</option></select></label>
+        <label>Category<select id="fC"><option>Fragrance</option><option>Skincare</option><option>Make-up</option><option>Bath &amp; body</option><option>Hair tools</option><option>Grooming</option><option>Electrical</option><option>Fitness</option><option>Home</option><option>Wellness</option><option>Accessories</option><option>Kids</option></select></label>
+        <label>Good for (words)<input id="fK" placeholder="e.g. gym, teen, secret santa"></label>
+        <label style="grid-column:1/-1">What to say<input id="fS" placeholder="One friendly sentence for the caller"></label>
+        <div><button class="btn" type="submit">Add product</button></div>
+      </form>
+    </details>
+  </section>
+
+  <section class="view" id="view-log" hidden>
+    <div class="head2">
+      <div><h2>Call log</h2><p>Every logged call, newest first. Names and numbers are never recorded.</p></div>
+      <button class="btn ghost" id="copyCsv">Copy as spreadsheet rows</button>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <p class="note" id="logStatus"></p>
+    <div class="scroll"><table class="stack" id="logTable"><thead><tr><th>Date</th><th>Time</th><th>Buying for</th><th class="num">Budget</th><th>Suggested</th><th>In store?</th></tr></thead><tbody></tbody></table></div>
+    <textarea id="csvOut" hidden readonly style="margin-top:12px;font-size:13px;min-height:140px"></textarea>
+  </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+/* Gift finder engine: catalogue + description parser + scorer. Pure functions. */
+var GF = (function () {
+  // src: "s26" = price seen in Nov 2026 press coverage; "typ" = typical price, check the shelf
+  // g: f / m / u   who: her him mum dad gran partner teen kid santa friend   a: [minAge, maxAge]
+  // k: interest tags   here: on show at the Gift Stop   pri: push first
+  var P = [
+    {id:"dyson-airwrap",n:"Dyson Airwrap i.d. Multi-Styler and Dryer",b:"Dyson",p:479.99,o:"Check today's price",c:"Hair tools",g:"f",who:["her","partner","mum","teen"],a:[16,75],k:["hair","tech","luxury"],src:"typ",pri:true,here:true,pitch:"The one everyone wants this year. It dries and styles in one, and there's a live demo at the Gift Stop right now."},
+    {id:"shark-cryoglow",n:"Shark CryoGlow Plus LED Mask",b:"Shark",p:339,o:"",c:"Skincare tech",g:"f",who:["her","partner","mum"],a:[20,80],k:["skincare","tech","luxury","pamper"],src:"s26",pri:true,here:true,pitch:"An LED face mask for a proper at-home skincare treat. You can try one at the Gift Stop today."},
+    {id:"sb-tote",n:"Sweaty Betty On The Move Tote Bag Set",b:"Sweaty Betty",p:29.5,w:60,o:"Boots exclusive",c:"Fitness",g:"f",who:["her","teen","mum","friend","partner"],a:[14,70],k:["gym","travel","fashion"],src:"s26",pri:true,pitch:"Exclusive to Boots this Christmas. A gym-ready tote set for anyone who's always off to a class."},
+    {id:"ghd-gold",n:"ghd Gold Straightener Festive Gift Set",b:"ghd",p:179,w:209,o:"",c:"Hair tools",g:"f",who:["her","teen","partner"],a:[14,65],k:["hair","luxury","party"],src:"s26",pitch:"The straighteners hairdressers use, in a festive gift box. A guaranteed winner for anyone who styles their hair."},
+    {id:"ysl-bo",n:"YSL Black Opium Over Red EDP 50ml",b:"YSL",p:50,w:107,o:"",c:"Fragrance",g:"f",who:["her","partner","friend","mum"],a:[18,65],k:["fragrance","luxury","party"],src:"s26",pitch:"A designer perfume at a great price right now. Warm, sweet and very going-out."},
+    {id:"kylie",n:"Cosmic Kylie Jenner Intense EDP 100ml",b:"Kylie Jenner",p:40,w:60,o:"",c:"Fragrance",g:"f",who:["teen","her","friend"],a:[13,35],k:["fragrance","party","makeup"],src:"s26",pitch:"A big bottle of a really popular scent with teens and twenty-somethings."},
+    {id:"liz-ultimate",n:"Liz Earle Ultimate Collection",b:"Liz Earle",p:38,w:93,o:"Star Gift – while stocks last",c:"Skincare",g:"f",who:["mum","gran","her"],a:[28,95],k:["skincare","pamper"],src:"s26",pitch:"Over £90 of Liz Earle skincare in a vanity case. A lovely, grown-up treat for mum."},
+    {id:"sg-popfizz",n:"Soap & Glory Main Pop Fizz Pamper 8 Piece Set",b:"Soap & Glory",p:29.5,o:"",c:"Bath & body",g:"f",who:["her","teen","mum","friend","partner"],a:[13,85],k:["pamper","bath"],src:"s26",pitch:"Eight Soap & Glory treats in one box. Everything she needs for a proper pamper night."},
+    {id:"yankee-votive",n:"Yankee Candle 3 Filled Votive Gift Set",b:"Yankee Candle",p:10,o:"",c:"Home",g:"u",who:["santa","mum","gran","friend","her"],a:[16,99],k:["home","pamper"],src:"s26",pitch:"Three little scented candles for about a tenner. An easy, lovely gift that always goes down well."},
+    {id:"champneys-bag",n:"Champneys Weekend Bag & Toiletries Set",b:"Champneys",p:24.5,w:50,o:"",c:"Bath & body",g:"m",who:["him","dad","partner","gran"],a:[18,95],k:["travel","pamper","grooming"],src:"s26",pitch:"A weekend bag with spa toiletries inside, at half price. Great for someone who's always away."},
+    {id:"loreal-barber",n:"L'Oréal Men Expert Barber Cleanse & Care Set",b:"L'Oréal Paris",p:15,w:20,o:"",c:"Grooming",g:"m",who:["him","dad","partner","teen","santa"],a:[16,80],k:["grooming","beard"],src:"s26",pitch:"A barber-style beard and face set. Simple, useful and under £20."},
+    {id:"phantom",n:"Paco Rabanne Phantom EDT 50ml",b:"Paco Rabanne",p:43,w:72,o:"",c:"Fragrance",g:"m",who:["him","partner","teen"],a:[16,45],k:["fragrance","party","tech"],src:"s26",pitch:"The aftershave in the robot bottle. Fresh, popular, and well reduced at the moment."},
+    {id:"lyle-scott",n:"Lyle & Scott Winter Edit: Scarf, Cup & 25ml EDT",b:"Lyle & Scott",p:50,o:"",c:"Accessories",g:"m",who:["him","dad","partner"],a:[18,75],k:["fashion","fragrance","travel"],src:"s26",pitch:"A knitted scarf, a reusable cup and a mini aftershave. A thoughtful all-in-one for him."},
+    {id:"philips-i9000",n:"Philips i9000 Prestige Wet & Dry Shaver",b:"Philips",p:189,w:499.99,o:"",c:"Electrical",g:"m",who:["him","dad","partner"],a:[18,90],k:["grooming","tech","luxury","shave"],src:"s26",pitch:"Philips' top shaver at a massive saving. For the man who shaves every day and deserves a treat."},
+    {id:"hypervolt",n:"Hyperice Hypervolt Go 3 Massage Gun",b:"Hyperice",p:129,o:"",c:"Fitness",g:"u",who:["him","her","partner","dad","friend"],a:[18,75],k:["gym","tech","relax"],src:"s26",pitch:"A massage gun for sore muscles after the gym or a long run. Gym lovers rave about these."},
+    {id:"frag-set-her",n:"Women's designer fragrance gift set (perfume + body lotion)",b:"Various",p:55,o:"",c:"Fragrance",g:"f",who:["her","partner","mum","friend"],a:[18,85],k:["fragrance","luxury","pamper"],src:"typ",xmas:true,pitch:"A designer perfume boxed with matching body lotion. Looks gorgeous under the tree and is ready to give."},
+    {id:"frag-set-him",n:"Men's designer aftershave gift set (EDT + shower gel)",b:"Various",p:55,o:"",c:"Fragrance",g:"m",who:["him","partner","dad","friend"],a:[18,85],k:["fragrance","luxury","grooming"],src:"typ",xmas:true,pitch:"A designer aftershave boxed with shower gel. A classic Christmas present that always goes down well."},
+    {id:"frag-minis",n:"Fragrance miniatures or rollerball gift set",b:"Various",p:22,o:"",c:"Fragrance",g:"f",who:["her","teen","friend","santa","mum"],a:[14,80],k:["fragrance","travel"],src:"typ",xmas:true,pitch:"A set of little designer scents so they can try a few. Great if you're not sure of their favourite."},
+    {id:"frag-set-him-hs",n:"Men's aftershave gift set (high street brands)",b:"Various",p:25,o:"",c:"Fragrance",g:"m",who:["him","dad","partner","friend","santa"],a:[16,90],k:["fragrance","grooming"],src:"typ",xmas:true,pitch:"An aftershave and shower gel set at a friendly price. A safe Christmas winner for any man."},
+    {id:"frag-set-her-hs",n:"Women's fragrance gift set (high street brands)",b:"Various",p:25,o:"",c:"Fragrance",g:"f",who:["her","mum","gran","friend","santa","teen"],a:[14,90],k:["fragrance","pamper"],src:"typ",xmas:true,pitch:"A boxed perfume set at a friendly price. Pretty, festive and ready to give."},
+    {id:"dyson-supersonic",n:"Dyson Supersonic Hair Dryer",b:"Dyson",p:329.99,o:"Check today's price",c:"Hair tools",g:"f",who:["her","partner","mum","teen"],a:[16,80],k:["hair","tech","luxury"],src:"typ",pitch:"Dyson's famous fast, quiet hair dryer. A big gift for anyone who blow-dries every day."},
+    {id:"shark-flexstyle",n:"Shark FlexStyle Air Styler",b:"Shark",p:269.99,o:"Check today's price",c:"Hair tools",g:"f",who:["her","teen","partner"],a:[15,65],k:["hair","tech"],src:"typ",pitch:"A dryer and styler in one at a lower price than the big names. Great for curls and blow-dries."},
+    {id:"oura",n:"Oura Ring 4",b:"Oura",p:349,o:"",c:"Electrical",g:"u",who:["him","her","partner","dad"],a:[20,80],k:["tech","gym","sleep","luxury"],src:"typ",pitch:"The smart ring that tracks sleep and activity. Very wanted this year by gadget and fitness fans."},
+    {id:"oralb-io",n:"Oral-B iO Electric Toothbrush",b:"Oral-B",p:100,o:"",c:"Electrical",g:"u",who:["him","her","dad","mum","partner"],a:[16,95],k:["tech"],src:"typ",pitch:"A really good electric toothbrush is a gift they'll use twice a day. Look for the Christmas deals on these."},
+    {id:"oneblade",n:"Philips OneBlade",b:"Philips",p:45,o:"",c:"Electrical",g:"m",who:["him","teen","partner","dad"],a:[15,75],k:["grooming","beard","tech","shave"],src:"typ",pitch:"Trims, edges and shaves with one tool. Brilliant for anyone with a beard or stubble."},
+    {id:"gillette-beard",n:"King C. Gillette Beard Kit",b:"King C. Gillette",p:25,o:"",c:"Grooming",g:"m",who:["him","partner","dad","friend"],a:[18,70],k:["beard","grooming"],src:"typ",pitch:"Beard oil, wash and a trimmer-style kit for the bearded man in their life."},
+    {id:"no7-men",n:"No7 Men Grooming Collection",b:"No7",p:46,o:"",c:"Grooming",g:"m",who:["him","dad","partner"],a:[20,80],k:["grooming","skincare"],src:"typ",pitch:"A full No7 face and body routine for him, in one smart box."},
+    {id:"boss-bottled",n:"BOSS Bottled EDT 50ml",b:"Hugo Boss",p:62,o:"",c:"Fragrance",g:"m",who:["him","dad","partner"],a:[25,80],k:["fragrance","luxury"],src:"typ",pitch:"A classic aftershave that suits almost every man. Safe, smart and always appreciated."},
+    {id:"sauvage",n:"Dior Sauvage EDT 60ml",b:"Dior",p:85,o:"",c:"Fragrance",g:"m",who:["him","partner"],a:[18,55],k:["fragrance","luxury","party"],src:"typ",pitch:"One of the best-selling aftershaves in the world. A real 'wow' present."},
+    {id:"lynx-set",n:"Lynx gift set",b:"Lynx",p:10,o:"",c:"Fragrance",g:"m",who:["teen","him","santa"],a:[11,22],k:["fragrance","gym"],src:"typ",pitch:"Body spray and shower gel in a gift box. Every teenage boy uses it."},
+    {id:"bulldog-set",n:"Bulldog skincare gift set",b:"Bulldog",p:12,o:"",c:"Grooming",g:"m",who:["him","santa","dad","teen","friend"],a:[16,80],k:["grooming","skincare"],src:"typ",pitch:"Simple, no-fuss men's skincare in a gift box. Easy win under £15."},
+    {id:"ted-men",n:"Ted Baker men's bath & body duo",b:"Ted Baker",p:10,o:"",c:"Bath & body",g:"m",who:["him","santa","teen","dad"],a:[14,80],k:["grooming","fragrance"],src:"typ",pitch:"A smart little body spray and wash duo. Great stocking filler or secret Santa."},
+    {id:"ted-women",n:"Ted Baker women's bath & body gift set",b:"Ted Baker",p:15,o:"",c:"Bath & body",g:"f",who:["her","santa","teen","mum","friend"],a:[14,80],k:["pamper","fragrance"],src:"typ",pitch:"Pretty, well-made bath and body treats. Looks more expensive than it is."},
+    {id:"no7-skin",n:"No7 skincare gift set",b:"No7",p:35,o:"",c:"Skincare",g:"f",who:["mum","her","gran"],a:[30,95],k:["skincare","pamper"],src:"typ",pitch:"Boots' own best-loved skincare in a gift set. Mums and grandmas love No7."},
+    {id:"ordinary",n:"The Ordinary gift set",b:"The Ordinary",p:25,o:"",c:"Skincare",g:"u",who:["teen","her","him","friend","partner"],a:[15,45],k:["skincare"],src:"typ",pitch:"The science-y skincare everyone's talking about. Perfect for a skincare fan."},
+    {id:"kbeauty",n:"K-beauty gift set (Anua, Beauty of Joseon, Biodance)",b:"K-beauty",p:25,o:"",c:"Skincare",g:"u",who:["teen","her","friend","partner"],a:[13,45],k:["skincare","makeup"],src:"typ",pitch:"Korean skincare is huge right now, and Boots has the brands they'll have seen online."},
+    {id:"bubble-duo",n:"Bubble skincare duo",b:"Bubble",p:10,o:"",c:"Skincare",g:"u",who:["teen","kid","santa"],a:[10,22],k:["skincare"],src:"typ",pitch:"Fun, gentle skincare made for teens, with packaging they'll love."},
+    {id:"laneige-lips",n:"Laneige lip duo",b:"Laneige",p:22,o:"",c:"Make-up",g:"f",who:["teen","her","friend"],a:[13,45],k:["makeup","skincare"],src:"typ",pitch:"The viral lip mask everyone has. A small gift that feels really special."},
+    {id:"whitefox-lips",n:"White Fox lip duo",b:"White Fox",p:14.5,o:"",c:"Make-up",g:"f",who:["teen","santa","friend"],a:[12,25],k:["makeup"],src:"typ",pitch:"A brand teens are obsessed with. Easy, cheap and on-trend."},
+    {id:"habi-mists",n:"HABI Hair & Body Mist Trio",b:"HABI",p:15,o:"",c:"Fragrance",g:"f",who:["teen","her","santa","friend"],a:[12,35],k:["fragrance"],src:"typ",pitch:"Three body mists for every mood. Teens love layering these."},
+    {id:"sol-de-janeiro",n:"Sol de Janeiro body mist or gift set",b:"Sol de Janeiro",p:30,o:"",c:"Fragrance",g:"f",who:["teen","her","friend","partner"],a:[13,40],k:["fragrance","pamper"],src:"typ",pitch:"The holiday-in-a-bottle scent all over TikTok. A sure thing for teens and twenty-somethings."},
+    {id:"revolution-set",n:"Revolution make-up gift set",b:"Revolution",p:18,o:"",c:"Make-up",g:"f",who:["teen","her","friend","santa"],a:[12,35],k:["makeup","party"],src:"typ",pitch:"A big make-up set for not much money. Perfect for someone who loves experimenting."},
+    {id:"benefit-set",n:"Benefit make-up gift set",b:"Benefit",p:32,o:"",c:"Make-up",g:"f",who:["her","teen","partner","friend"],a:[16,50],k:["makeup","party"],src:"typ",pitch:"Benefit's best-sellers in a festive box. A make-up lover will be thrilled."},
+    {id:"bauble",n:"Boots Beauty Bauble",b:"Boots",p:20,o:"Worth far more than the price",c:"Make-up",g:"f",who:["her","teen","santa","friend"],a:[14,55],k:["makeup","skincare","pamper"],src:"typ",pitch:"A bauble full of beauty treats worth way more than it costs. Fun to open and great value."},
+    {id:"burberry-goddess",n:"Burberry Goddess Intense EDP",b:"Burberry",p:95,o:"",c:"Fragrance",g:"f",who:["her","partner","mum"],a:[20,70],k:["fragrance","luxury"],src:"typ",pitch:"A gorgeous vanilla scent in a stunning bottle. A real 'I know you' present."},
+    {id:"coco-mademoiselle",n:"Chanel Coco Mademoiselle EDP",b:"Chanel",p:95,o:"",c:"Fragrance",g:"f",who:["her","partner","mum"],a:[22,85],k:["fragrance","luxury"],src:"typ",pitch:"A timeless Chanel perfume. If she loves classics, this is the one."},
+    {id:"elemis-set",n:"Elemis skincare gift set",b:"Elemis",p:55,o:"",c:"Skincare",g:"f",who:["mum","her","partner","gran"],a:[30,90],k:["skincare","pamper","luxury"],src:"typ",pitch:"Spa-quality skincare in a gift box. It feels really luxurious."},
+    {id:"clinique-set",n:"Clinique gift set",b:"Clinique",p:40,o:"",c:"Skincare",g:"f",who:["mum","her","gran"],a:[25,90],k:["skincare"],src:"typ",pitch:"Clinique's classics in a festive set. A safe, much-loved choice."},
+    {id:"sanctuary-set",n:"Sanctuary Spa gift set",b:"Sanctuary Spa",p:20,o:"",c:"Bath & body",g:"f",who:["mum","her","gran","friend","santa"],a:[18,95],k:["pamper","bath","relax"],src:"typ",pitch:"A spa night in a box. Lovely for someone who needs to put their feet up."},
+    {id:"baylis-set",n:"Baylis & Harding gift set",b:"Baylis & Harding",p:10,o:"",c:"Bath & body",g:"u",who:["santa","gran","mum","friend","her"],a:[16,99],k:["pamper","bath"],src:"typ",pitch:"A pretty bath and body set for around a tenner. Ideal for colleagues and teachers."},
+    {id:"neom",n:"NEOM wellbeing candle or gift set",b:"NEOM",p:35,o:"",c:"Home",g:"f",who:["her","mum","partner","friend"],a:[22,85],k:["sleep","home","relax","pamper"],src:"typ",pitch:"Calming scents designed for winding down. Perfect for someone busy or stressed."},
+    {id:"thisworks-sleep",n:"This Works Deep Sleep pillow spray gift",b:"This Works",p:20,o:"",c:"Wellness",g:"u",who:["her","him","mum","dad","partner","friend"],a:[18,95],k:["sleep","relax"],src:"typ",pitch:"A lavender pillow spray that helps them wind down at night. A really thoughtful little gift."},
+    {id:"yankee-big",n:"Yankee Candle large gift set",b:"Yankee Candle",p:25,o:"",c:"Home",g:"u",who:["mum","gran","her","friend","partner"],a:[18,99],k:["home","relax"],src:"typ",pitch:"Christmassy scents to make their home feel cosy. Great for a new home too."},
+    {id:"radley",n:"Radley gift (wash bag, purse or home set)",b:"Radley",p:35,o:"",c:"Accessories",g:"f",who:["mum","her","gran"],a:[25,95],k:["fashion","travel","home"],src:"typ",pitch:"The classic Radley Scottie dog. Stylish and practical, mums love it."},
+    {id:"remington-straight",n:"Remington hair straighteners",b:"Remington",p:40,o:"",c:"Hair tools",g:"f",who:["teen","her","friend"],a:[12,45],k:["hair","tech","party"],src:"typ",pitch:"Good straighteners for a fraction of the big-brand price. Great first pair for a teen."},
+    {id:"mini-massager",n:"Mini massage gun",b:"Various",p:35,o:"",c:"Fitness",g:"u",who:["him","her","dad","partner","friend","teen"],a:[16,75],k:["gym","relax","tech"],src:"typ",pitch:"A pocket-sized massage gun for tight muscles after sport. Small price, big hit with gym lovers."},
+    {id:"power-bank",n:"Juice power bank",b:"Juice",p:15,o:"",c:"Electrical",g:"u",who:["teen","him","her","santa","friend","dad"],a:[12,90],k:["tech","travel"],src:"typ",pitch:"A small power bank so their phone never dies. Useful for gamers, commuters and festival fans."},
+    {id:"kids-brush",n:"Kids' Oral-B character electric toothbrush",b:"Oral-B",p:20,o:"",c:"Kids",g:"u",who:["kid"],a:[3,10],k:["tech","toy"],src:"typ",pitch:"An electric toothbrush with their favourite characters. Makes brushing fun and parents love it too."},
+    {id:"kids-fizz",n:"Kids' bath fizzers and wash set",b:"Various",p:6,o:"",c:"Kids",g:"u",who:["kid"],a:[3,11],k:["bath","pamper","toy"],src:"typ",pitch:"Colourful bath fizzers and bubbles for a fun bath time. A cheap and cheerful stocking filler."},
+    {id:"kids-bath",n:"Kids' character bath set (Bluey and friends)",b:"Various",p:8,o:"",c:"Kids",g:"u",who:["kid"],a:[2,8],k:["bath","toy"],src:"typ",pitch:"Bath-time fun with their favourite characters. Little ones love these."},
+    {id:"kids-nails",n:"Kids' play make-up or nail set",b:"Various",p:10,o:"",c:"Kids",g:"f",who:["kid"],a:[5,12],k:["makeup","toy","party"],src:"typ",pitch:"Safe, fun play make-up and nail sets for younger girls who love dressing up."}
+  ];
+
+  var WHO = [
+    [/\b(mum|mom|mam|mummy|mother|mother-in-law|mumma|ma)\b/, {g:"f", who:"mum", age:55}],
+    [/\b(nan|nanny|nana|nanna|gran|granny|grandma|grandmother)\b/, {g:"f", who:"gran", age:72}],
+    [/\b(grandad|granddad|grandpa|grandfather|gramps)\b/, {g:"m", who:"gran", age:74}],
+    [/\b(dad|daddy|father|father-in-law|pops|papa)\b/, {g:"m", who:"dad", age:58}],
+    [/\b(wife|girlfriend|gf|fiancee|missus|misses|mrs)\b/, {g:"f", who:"partner"}],
+    [/\b(husband|boyfriend|bf|fiance|hubby)\b/, {g:"m", who:"partner"}],
+    [/\b(partner|other half)\b/, {who:"partner"}],
+    [/\b(sister|sis|auntie|aunty|aunt|niece|daughter|stepdaughter|goddaughter)\b/, {g:"f"}],
+    [/\b(brother|bro|uncle|nephew|son|stepson|godson)\b/, {g:"m"}],
+    [/\b(friend|mate|bestie|bff|best friend|pal)\b/, {who:"friend"}],
+    [/\b(colleague|coworker|co-worker|boss|manager|secret santa|santa|office|work|teacher|neighbour|neighbor)\b/, {who:"santa"}],
+    [/\b(teen|teens|teenager|teenage|tween)\b/, {who:"teen", age:15}],
+    [/\b(kid|kids|child|toddler|little one|baby|year old girl|year old boy)\b/, {who:"kid", age:6}],
+    [/\b(her|she|girl|woman|lady|female|women)\b/, {g:"f"}],
+    [/\b(him|he|boy|man|guy|lad|bloke|male|men|gent)\b/, {g:"m"}]
+  ];
+
+  var INT = {
+    pamper:/\b(bath|baths|pamper|pampering|spa|self ?care|treat|bubble|chill|me time)/,
+    fragrance:/\b(perfume|fragrance|scent|smell|aftershave|cologne|body spray|mist)/,
+    makeup:/\b(make ?-?up|lipstick|lip|lips|mascara|glam|tiktok|beauty|nails|nail)/,
+    skincare:/\b(skin|skincare|serum|glow|korean|k-?beauty|face|facial|moisturis|spots?|acne)/,
+    hair:/\b(hair|curls|curly|styling|straighten|blow ?dry|salon|hairdresser)/,
+    grooming:/\b(shave|shaving|beard|grooming|razor|stubble|trim)/,
+    beard:/\b(beard|stubble)/,
+    gym:/\b(gym|fitness|fit|yoga|pilates|run|running|runner|sport|sporty|football|golf|cycling|cyclist|active|workout|exercise|hiking|walking|tennis|protein|marathon|crossfit|boxing)/,
+    tech:/\b(tech|techy|gadget|gadgets|phone|gaming|gamer|games|smart|electric|electronics|nerd|computer)/,
+    home:/\b(home|candle|candles|house|flat|cosy|cozy|garden|gardening|cook|cooking|baking|interiors|new home)/,
+    sleep:/\b(sleep|tired|stress|stressed|anxious|exhausted|busy|insomnia|calm|wind down|new mum|shift)/,
+    relax:/\b(relax|relaxing|unwind|massage|stress|stressed|calm|sore)/,
+    travel:/\b(travel|travelling|traveling|holiday|holidays|commute|festival|weekend away|trips?|away a lot)/,
+    party:/\b(party|parties|going out|night out|nights out|clubbing|sparkle|glitter|dancing)/,
+    fashion:/\b(fashion|stylish|designer|bags|handbag|accessories|clothes|trendy)/,
+    luxury:/\b(luxury|luxurious|posh|splurge|special|spoil|big present|main present|expensive|treat them)/,
+    toy:/\b(toy|toys|bluey|peppa|play|dress ?up)/
+  };
+  var WORDAGE = {teens:15,twenties:25,thirties:35,forties:45,fifties:55,sixties:65,seventies:75,eighties:85};
+
+  function parse(text) {
+    var t = " " + String(text || "").toLowerCase().replace(/[’']/g, "'") + " ";
+    var r = {g:null, who:[], age:null, ageD:null, max:null, ints:[], text:t};
+    WHO.forEach(function (w) {
+      if (w[0].test(t)) {
+        var v = w[1];
+        if (v.g && !r.g) r.g = v.g;
+        if (v.who && r.who.indexOf(v.who) < 0) r.who.push(v.who);
+        if (v.age && r.ageD == null) r.ageD = v.age;
+      }
+    });
+    // ages
+    var m;
+    if ((m = t.match(/\b(early|mid|late)?\s*(teens|twenties|thirties|forties|fifties|sixties|seventies|eighties)\b/))) {
+      r.age = WORDAGE[m[2]] + (m[1] === "early" ? -3 : m[1] === "late" ? 3 : 0);
+    }
+    if ((m = t.match(/\b(\d{1,2})0'?s\b/))) r.age = Number(m[1]) * 10 + 5;
+    if ((m = t.match(/\b(\d{1,2})\s*(?:yo|y\/o|years?\s*old|yrs?\s*old|years?|yrs?)\b/))) r.age = Number(m[1]);
+    if ((m = t.match(/\b(?:aged?|age)\s*(\d{1,2})\b/))) r.age = Number(m[1]);
+    // budget
+    var pm = t.match(/(?:£|gbp)\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*(?:quid|pounds?|squid|gbp|ish\b)/);
+    if (pm) r.max = Number(pm[1] || pm[2]);
+    var bm = t.match(/\b(?:budget(?: of| is)?|spend|spending|under|up to|max|no more than|around|about|less than|below)\s*(?:£)?\s*(\d+)/);
+    if (bm && r.max == null) {
+      var v = Number(bm[1]);
+      if (!(r.age == null && /about|around/.test(bm[0]) && v < 13)) r.max = v;
+    }
+    var rng = t.match(/(\d+)\s*(?:-|to|–)\s*(?:£)?\s*(\d+)\s*(?:quid|pounds|£)?/);
+    if (rng && /£|quid|pound|budget/.test(t) && Number(rng[2]) > Number(rng[1])) r.max = Number(rng[2]);
+    if (/\b(under|less than|below|up to|max)\b/.test(t) && r.max) r.under = true;
+    // bare numbers that weren't used
+    var used = [r.age, r.max].filter(function (x) { return x != null; }).map(String);
+    var bare = (t.replace(/(\u00a3|gbp)\s*\d+(\.\d+)?/g, " ").replace(/\b\d{1,2}0'?s\b/g, " ").match(/\b\d{1,4}\b/g) || []).map(Number).filter(function (n) { return used.indexOf(String(n)) < 0; });
+    if (bare.length >= 2 && r.age == null && r.max == null) { r.age = bare[0]; r.max = bare[1]; }
+    else bare.forEach(function (n) {
+      if (r.age == null && r.max == null) {
+        if (n <= 17 || (r.who.indexOf("gran") >= 0 && n >= 60 && n < 100)) r.age = n; else r.max = n;
+      } else if (r.age == null && n < 100) r.age = n;
+      else if (r.max == null) r.max = n;
+    });
+    if (r.age == null) r.age = r.ageD;
+    if (r.age != null && r.age < 13 && r.who.indexOf("kid") < 0) r.who.push("kid");
+    if (r.age != null && r.age >= 13 && r.age <= 17 && r.who.indexOf("teen") < 0) r.who.push("teen");
+    Object.keys(INT).forEach(function (k) { if (INT[k].test(t)) r.ints.push(k); });
+    if (r.ints.indexOf("beard") >= 0 && r.ints.indexOf("grooming") < 0) r.ints.push("grooming");
+    if (/\b(everything|no idea|anything|stuck|difficult|hard to buy)\b/.test(t)) r.stuck = true;
+    return r;
+  }
+
+  // q = merged query {g, who[], age, max, ints[]}
+  function score(p, q) {
+    var s = 0, why = [];
+    if (p.hide) return null;
+    var isKid = q.who.indexOf("kid") >= 0 || (q.age != null && q.age < 12);
+    var kidOnly = p.who.length === 1 && p.who[0] === "kid";
+    if (kidOnly && !isKid) return null;
+    if (isKid && !kidOnly && !(q.age != null && q.age >= p.a[0])) return null;
+    if (q.g) {
+      if (p.g === q.g) { s += 3; }
+      else if (p.g !== "u") return null;
+    }
+    var whoHit = q.who.filter(function (w) { return p.who.indexOf(w) >= 0; });
+    if (whoHit.length) { s += 4; why.push(label(whoHit[0])); }
+    else if (q.who.length && q.who.indexOf("friend") < 0) s -= 2;
+    if (q.age != null) {
+      if (q.age < p.a[0] - 1 || q.age > p.a[1] + 3) { if (q.age < p.a[0] - 1) return null; s -= 8; }
+      else s += 1.5;
+    }
+    var intHit = q.ints.filter(function (k) { return p.k.indexOf(k) >= 0; });
+    s += intHit.length * 5;
+    intHit.slice(0, 2).forEach(function (k) { why.push(INTLABEL[k] || k); });
+    if (q.ints.length && !intHit.length) s -= 2;
+    if (q.max != null) {
+      var price = Number(p.p);
+      if (price > q.max * (q.under ? 1.0 : 1.12)) { s -= 9 + Math.min(10, (price - q.max) / Math.max(q.max, 1) * 4); }
+      else {
+        var ratio = price / q.max;
+        s += ratio >= 0.55 ? 3 : ratio >= 0.3 ? 1.5 : 0;
+        why.push("In budget");
+      }
+    }
+    if (q.min != null && Number(p.p) < q.min * 0.8) s -= 5;
+    if (q.santa || q.who.indexOf("santa") >= 0) { if (Number(p.p) <= 15) s += 2; }
+    if (q.stuck && p.who.indexOf("santa") >= 0) s += 1;
+    if (p.pri) s += 1.5;
+    if (p.deals && p.deals.length) { s += 2; why.push("Boots offer"); }
+    if (p.c === "Fragrance") { s += 2.5; if (why.indexOf("Fragrance") < 0) why.push("Fragrance"); }
+    if (seasonal(p)) { s += 1.5; why.push("Christmas gift"); }
+    if (p.src === "s26") s += 0.5;
+    if (p.w) s += 0.3;
+    return {p: p, s: s, why: why};
+  }
+
+  function seasonal(p) { return p.xmas === true || /\b(gift set|set|bauble|collection|festive|winter edit|trio|duo|calendar)\b/i.test(p.n || ""); }
+
+  // Ranked, varied order of every suitable product. Each run of n is one "round".
+  function rank(list, q, n) {
+    n = n || 6;
+    var pool = list.map(function (p) { return score(p, q); }).filter(Boolean);
+    pool.sort(function (a, b) { return b.s - a.s; });
+    var out = [];
+    while (pool.length) {
+      var page = out.slice(out.length - (out.length % n));
+      pool.forEach(function (x) {
+        x.adj = x.s;
+        page.forEach(function (o) {
+          if (o.p.c === x.p.c) x.adj -= (x.p.c === "Fragrance" ? 1 : 3);
+          if (o.p.b === x.p.b && x.p.b !== "Various") x.adj -= 2;
+        });
+      });
+      if (page.length === 2) pool.forEach(function (x) { if (Number(x.p.p) < Number(page[0].p.p) * 0.75) x.adj += 2; });
+      pool.sort(function (a, b) { return b.adj - a.adj; });
+      // make sure each round has a fragrance where one fits
+      if (page.length === n - 1 && !page.some(function (o) { return o.p.c === "Fragrance"; })) {
+        var fi = -1;
+        for (var i = 0; i < pool.length; i++) { if (pool[i].p.c === "Fragrance" && pool[i].s > -4) { fi = i; break; } }
+        if (fi > 0) pool.unshift(pool.splice(fi, 1)[0]);
+      }
+      out.push(pool.shift());
+    }
+    return out;
+  }
+  function pick(list, q, n, round) {
+    n = n || 6;
+    var all = rank(list, q, n);
+    var rounds = Math.max(1, Math.ceil(all.length / n));
+    var r = ((round || 0) % rounds + rounds) % rounds;
+    return {items: all.slice(r * n, r * n + n), round: r, rounds: rounds, total: all.length};
+  }
+
+  var INTLABEL = {pamper:"Pamper",fragrance:"Fragrance",makeup:"Make-up",skincare:"Skincare",hair:"Hair",grooming:"Grooming",beard:"Beard",gym:"Gym & sport",tech:"Tech",home:"Home",sleep:"Sleep",relax:"Relax",travel:"Travel",party:"Party",fashion:"Style",luxury:"Big treat",toy:"Play"};
+  function label(w) { return {mum:"For mum",dad:"For dad",gran:"Grandparent",partner:"Partner",teen:"Teen",kid:"Kids",santa:"Secret Santa",friend:"Friend",her:"For her",him:"For him"}[w] || w; }
+
+  return {P: P, parse: parse, score: score, pick: pick, rank: rank, seasonal: seasonal, INTLABEL: INTLABEL, label: label};
+})();
+
+
+</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = n => { n = Number(n); return "£" + (Number.isInteger(n) ? n : n.toFixed(2)); };
+const BASE = GF.P.map(p => Object.assign({}, p));
+let over = {}, customs = [], calls = [], db = null, sample = null;
+let round = 0, aiPicks = null, liked = new Set(), inStore = "yes", lastShown = [];
+const sel = {g: null, b: null, i: new Set()};
+const G = [["f","Her"],["m","Him"],["teen","Teen"],["kid","Kid"],["santa","Secret Santa"]];
+const B = [["10","Under £10",0,10],["25","£10–25",10,25],["50","£25–50",25,50],["100","£50–100",50,100],["999","£100+",100,9999]];
+const I = ["pamper","fragrance","makeup","skincare","hair","grooming","gym","tech","home","sleep","travel","party","luxury"];
+
+function catalogue(){
+  const act = activeDeals();
+  return BASE.map(p => over[p.id] ? Object.assign({}, p, over[p.id]) : p).concat(customs).map(p => Object.assign({}, p, {deals: dealsFor(p, act)}));
+}
+function query(){
+  const q = GF.parse($("desc").value);
+  if (sel.g === "f" || sel.g === "m") q.g = sel.g;
+  if (sel.g === "teen" && q.who.indexOf("teen") < 0) { q.who.push("teen"); if (q.age == null || q.age > 17) q.age = 15; }
+  if (sel.g === "kid") { q.who = ["kid"]; if (q.age == null || q.age > 12) q.age = 7; }
+  if (sel.g === "santa" && q.who.indexOf("santa") < 0) q.who.push("santa");
+  if (sel.b) { const b = B.find(x => x[0] === sel.b); q.max = b[3]; q.min = b[2] || null; q.under = true; }
+  sel.i.forEach(k => { if (q.ints.indexOf(k) < 0) q.ints.push(k); });
+  return q;
+}
+function heard(q){
+  const out = [];
+  if (q.g) out.push(q.g === "f" ? "Her" : "Him");
+  q.who.forEach(w => out.push(GF.label(w)));
+  if (q.age != null) out.push("Age " + q.age);
+  if (q.max != null && q.max < 9999) out.push((q.min ? money(q.min) + "–" : "Up to ") + money(q.max));
+  if (q.min && q.max >= 9999) out.push(money(q.min) + "+");
+  q.ints.filter(k => GF.INTLABEL[k] && k !== "beard").forEach(k => out.push(GF.INTLABEL[k]));
+  $("heard").innerHTML = out.length ? "Heard: " + out.map(x => "<b>" + esc(x) + "</b>").join("") : "Type who it's for, roughly how old, what they love and the budget.";
+}
+function chips(){
+  $("chipG").innerHTML = G.map(([v,l]) => `<button class="chip" data-g="${v}" aria-pressed="${sel.g===v}">${l}</button>`).join("");
+  $("chipB").innerHTML = B.map(([v,l]) => `<button class="chip" data-b="${v}" aria-pressed="${sel.b===v}">${l}</button>`).join("");
+  $("chipI").innerHTML = I.map(k => `<button class="chip" data-i="${k}" aria-pressed="${sel.i.has(k)}">${GF.INTLABEL[k]}</button>`).join("");
+}
+const PREVIEW = true;
+// Boots offer sheet for the activation (received 3 Dec 2026)
+const OFFICIAL_DEALS = [
+  {t:"3 for 2 on Christmas gifting", d:"Selected gifts, in store, until 24 Dec", s:"3 for 2 (selected)", from:"2026-11-01", to:"2026-12-24", m:"xmas"},
+  {t:"Premium beauty gift sets: save up to 20%", d:"In store, 8–24 Dec", s:"Up to 20% off premium gift sets", from:"2026-12-08", to:"2026-12-24", m:"premsets"},
+  {t:"Premium beauty: 15% off when you spend £50, 20% off over £70", d:"Selected brands, in store and online, 10–24 Dec", s:"15% off £50+, 20% off £70+", from:"2026-12-10", to:"2026-12-24", m:"premium"},
+  {t:"Fragrance gift sets: save up to 25%", d:"In store, 15–24 Dec", s:"Up to 25% off", from:"2026-12-15", to:"2026-12-24", m:"fragset"},
+  {t:"Fragrance: save up to 20%", d:"In store, 16–24 Dec", s:"Up to 20% off", from:"2026-12-16", to:"2026-12-24", m:"frag"},
+  {t:"Shark, ghd, Dyson: £10 Advantage Card points per £60 spent", d:"17–24 Dec", s:"£10 Advantage Card points per £60", from:"2026-12-17", to:"2026-12-24", m:"premelec"},
+  {t:"No7 skincare: 4 for 2", d:"In store, 18–24 Dec", s:"4 for 2", from:"2026-12-18", to:"2026-12-24", m:"no7"},
+  {t:"Electricals: save 10% when you spend £60", d:"18–31 Dec", s:"10% off when you spend £60", from:"2026-12-18", to:"2026-12-31", m:"coreelec"}
+];
+const PREM = ["Elemis","Clinique","Benefit","Laneige","Sol de Janeiro"];
+const MATCH = {
+  xmas: p => GF.seasonal(p) && !PREM.includes(p.b) && !["Hair tools","Electrical","Skincare tech"].includes(p.c) && !/star gift|exclusive/i.test(p.o || "") && !/designer/i.test(p.n || ""),
+  premsets: p => PREM.includes(p.b) && GF.seasonal(p),
+  premium: p => PREM.includes(p.b),
+  fragset: p => p.c === "Fragrance" && GF.seasonal(p),
+  frag: p => p.c === "Fragrance" && !GF.seasonal(p),
+  premelec: p => ["Shark","ghd","Dyson"].includes(p.b),
+  no7: p => p.b === "No7" && p.c === "Skincare",
+  coreelec: p => ["Philips","Oral-B","Remington","Juice"].includes(p.b)
+};
+const RUN = ["2026-12-11","2026-12-12","2026-12-13","2026-12-14","2026-12-15","2026-12-16","2026-12-17","2026-12-18","2026-12-19","2026-12-20","2026-12-21","2026-12-22","2026-12-23"];
+const iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0,10);
+const nice = s => new Date(s + "T12:00:00").toLocaleDateString("en-GB", {weekday:"short", day:"numeric", month:"short"});
+const todayIso = iso(new Date());
+let dealDay = todayIso < RUN[0] ? RUN[0] : todayIso > RUN[RUN.length-1] ? RUN[RUN.length-1] : todayIso;
+let deals = null;
+function allDeals(){ return deals || OFFICIAL_DEALS; }
+function activeDeals(){ return allDeals().filter(x => (!x.from || x.from <= dealDay) && (!x.to || x.to >= dealDay)); }
+function dealsFor(p, act){ return act.filter(x => x.m && MATCH[x.m] && MATCH[x.m](p)); }
+function dealDays(){
+  $("dealDay").innerHTML = RUN.map(d => `<option value="${d}"${d === dealDay ? " selected" : ""}>${esc(d === todayIso ? "Today, " + nice(d) : nice(d))}</option>`).join("");
+}
+$("dealDay").onchange = () => { dealDay = $("dealDay").value; renderDeals(); render(); };
+function renderDeals(){
+  const act = activeDeals();
+  const items = act.map(x => `<li><b>${esc(x.t)}</b>${x.d ? esc(x.d) : ""}</li>`);
+  if ($("wrap").checked) items.push('<li class="wrapdeal"><b>Gift wrapping in store today</b>Mention it when you close the call</li>');
+  $("dealList").innerHTML = items.join("") || '<li><b>No Boots offers on this day</b>Mention gift wrapping or the shelf stickers instead</li>';
+  const next = allDeals().filter(x => x.from && x.from > dealDay).sort((a,b) => a.from.localeCompare(b.from));
+  $("dealComing").innerHTML = next.length ? "<b>Coming up:</b> " + next.map(x => `${esc(nice(x.from).replace(/^\w+ /, ""))}: ${esc(x.t)}`).join(" · ") : "";
+  $("dealTitle").textContent = (dealDay === todayIso ? "Today's Boots offers" : "Boots offers on " + nice(dealDay)) + ": mention one on every call";
+  $("dealNote").textContent = deals ? "Offers edited by the team." : "From Boots' offer sheet. In store unless it says otherwise.";
+  $("dealsUpd").innerHTML = PREVIEW ? "" : '<button class="minibtn" id="dealEditBtn">Edit offers</button>';
+  const eb = $("dealEditBtn");
+  const dm = s => s ? s.slice(8,10) + "/" + s.slice(5,7) : "";
+  if (eb) eb.onclick = () => { $("dealText").value = allDeals().map(x => [x.t, x.d || "", dm(x.from), dm(x.to), x.m || ""].join(" | ")).join("\n"); $("dealEdit").hidden = false; $("dealText").focus(); };
+}
+$("dealCancel").onclick = () => { $("dealEdit").hidden = true; };
+const pd = v => { const m = String(v || "").trim().match(/^(\d{1,2})\/(\d{1,2})$/); return m ? `2026-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}` : ""; };
+$("dealSave").onclick = async () => {
+  const items = $("dealText").value.split("\n").map(l => l.trim()).filter(Boolean).slice(0, 16).map(l => {
+    const f = l.split("|").map(x => x.trim());
+    const m = MATCH[f[4]] ? f[4] : "";
+    return {t: f[0].slice(0, 100), d: (f[1] || "").slice(0, 140), from: pd(f[2]), to: pd(f[3]), m, s: f[0].slice(0, 40)};
+  }).filter(x => x.t);
+  deals = items.length ? items : null; renderDeals(); render(); $("dealEdit").hidden = true;
+  if (!db) { toast("Offers updated on this screen only"); return; }
+  try { await db.doc("settings/deals").set({items, t: new Date().toISOString()}); toast("Offers saved for everyone"); }
+  catch (e) { toast("Couldn't save the offers for everyone"); }
+};
+function card(x, i, ai){
+  const p = x.p, top = i === 0;
+  const rk = (i === 0 && round === 0 && !ai) ? "Top pick" : "Idea " + (i + 1);
+  const tags = [];
+  if (ai) tags.push('<span class="tag ai">Claude\'s pick</span>');
+  if (p.here) tags.push('<span class="tag here">Try it at the Gift Stop</span>');
+  if (p.c === "Fragrance") tags.push('<span class="tag frag">Fragrance</span>');
+  if (GF.seasonal(p)) tags.push('<span class="tag xmas">Christmas gift</span>');
+  (p.deals || []).slice().reverse().slice(0, 2).forEach(d => tags.push(`<span class="tag offer">${esc(d.s || d.t)}</span>`));
+  if (p.o) tags.push(`<span class="tag offer">${esc(p.o)}</span>`);
+  const src = p.custom ? "Added by the team" : p.src === "s26" ? "Price seen Nov 2026" : "Typical price, check the shelf";
+  return `<article class="pick${top?" lead":""}">
+    <div class="rank">${rk}${tags.join("")}</div>
+    <div><h3>${esc(p.n)}</h3><div class="meta">${esc(p.b||"")}${p.b?" · ":""}${esc(p.c||"")}</div></div>
+    <div class="price"><b>about ${esc(money(p.p))}</b>${p.w?`<s>was ${esc(money(p.w))}</s>`:""}</div>
+    <p class="pitch">${esc(x.say || p.pitch || "")}</p>
+    ${(p.deals || []).length ? `<p class="offerline">${esc(p.deals.map(d => d.t).join("; "))}</p>` : ""}
+    <div class="foot"><div class="why">${(x.why||[]).filter(w => w !== "Fragrance" && w !== "Christmas gift" && w !== "Boots offer").map(w=>`<span>${esc(w)}</span>`).join("")}<span>${esc(src)}</span></div>
+    <button class="liked" data-like="${esc(p.id)}" aria-pressed="${liked.has(p.id)}">They liked this</button></div>
+  </article>`;
+}
+function render(){
+  const q = query(); heard(q);
+  let list, info = "";
+  if (aiPicks) { list = aiPicks; info = "Claude's picks"; }
+  else {
+    const r = GF.pick(catalogue(), q, 6, round);
+    round = r.round; list = r.items;
+    info = r.total ? `Round ${r.round + 1} of ${r.rounds} · ${r.total} gifts fit` : "";
+  }
+  lastShown = list.map(x => x.p);
+  $("roundInfo").textContent = ($("desc").value.trim() || sel.g || sel.b || sel.i.size) ? info : "";
+  const hasInput = $("desc").value.trim() || sel.g || sel.b || sel.i.size;
+  $("picks").innerHTML = !hasInput ? '<div class="empty">Waiting for the caller. Type what they say, or tap the buttons on the left.</div>'
+    : list.length ? list.map((x,i) => card(x, i, !!aiPicks)).join("")
+    : '<div class="empty">Nothing matches all of that. Try a wider budget or remove an interest.</div>';
+}
+let t; $("desc").addEventListener("input", () => { aiPicks = null; round = 0; $("exampleNote").hidden = true; clearTimeout(t); t = setTimeout(render, 120); });
+document.addEventListener("click", e => {
+  const c = e.target.closest("[data-g],[data-b],[data-i],[data-like]"); if (!c) return;
+  if (!c.dataset.like) aiPicks = null;
+  if (c.dataset.g) { sel.g = sel.g === c.dataset.g ? null : c.dataset.g; round = 0; }
+  if (c.dataset.b) { sel.b = sel.b === c.dataset.b ? null : c.dataset.b; round = 0; }
+  if (c.dataset.i) { sel.i.has(c.dataset.i) ? sel.i.delete(c.dataset.i) : sel.i.add(c.dataset.i); round = 0; }
+  if (c.dataset.like) { liked.has(c.dataset.like) ? liked.delete(c.dataset.like) : liked.add(c.dataset.like); }
+  chips(); render();
+});
+const shuffle = () => { aiPicks = null; liked.clear(); round += 1; render(); };
+$("more").onclick = shuffle; $("shuffleTop").onclick = shuffle;
+function reset(){
+  $("desc").value = ""; sel.g = null; sel.b = null; sel.i.clear(); liked.clear(); aiPicks = null; round = 0;
+  setStore("yes"); $("exampleNote").hidden = true; $("askNote").textContent = ""; chips(); render(); $("desc").focus();
+}
+$("next").onclick = reset;
+function setStore(v){ inStore = v; document.querySelectorAll("#instore button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === v)); }
+document.querySelectorAll("#instore button").forEach(b => b.onclick = () => setStore(b.dataset.v));
+function toast(msg){ const el = $("toast"); el.textContent = msg; el.classList.add("on"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("on"), 2200); }
+
+// gift wrapping line
+try { $("wrap").checked = localStorage.getItem("gf-wrap-" + new Date().toDateString()) === "1"; } catch (e) {}
+const wrapSync = () => { $("wrapLine").hidden = !$("wrap").checked; renderDeals(); };
+$("wrap").onchange = () => { wrapSync(); try { localStorage.setItem("gf-wrap-" + new Date().toDateString(), $("wrap").checked ? "1" : "0"); } catch (e) {} };
+wrapSync();
+
+// logging
+function dayKey(d){ return d.toISOString().slice(0,10); }
+function whoText(q){
+  const parts = [];
+  q.who.forEach(w => parts.push(GF.label(w)));
+  if (!q.who.length && q.g) parts.push(q.g === "f" ? "Her" : "Him");
+  if (q.age != null) parts.push(q.age);
+  return parts.join(", ") || "Not given";
+}
+$("logBtn").onclick = async () => {
+  const q = query();
+  if (!$("desc").value.trim() && !sel.g && !sel.b && !sel.i.size) { toast("Nothing to log yet"); return; }
+  const chosen = lastShown.filter(p => liked.has(p.id));
+  const rec = {t: new Date().toISOString(), who: whoText(q), budget: q.max != null && q.max < 9999 ? q.max : null,
+    picks: (chosen.length ? chosen : lastShown).map(p => p.n).slice(0,6), liked: chosen.length > 0, instore: inStore};
+  if (db) {
+    try { await db.collection("calls").add(rec); toast("Call logged"); }
+    catch (e) { calls.unshift(rec); renderLog(); toast(e && e.code === "quota_exceeded" ? "Log is full, tell the producer" : "Saved on this screen only"); }
+  } else { calls.unshift(rec); renderLog(); toast("Call logged on this screen"); }
+  reset();
+};
+function renderLog(){
+  const today = dayKey(new Date());
+  const todays = calls.filter(c => String(c.t).slice(0,10) === today);
+  $("todayCount").textContent = todays.length;
+  const yes = calls.filter(c => c.instore === "yes").length;
+  const days = {}; calls.forEach(c => { const d = String(c.t).slice(0,10); days[d] = (days[d]||0) + 1; });
+  $("kpis").innerHTML = [[calls.length,"calls logged in total"],[todays.length,"calls today"],[calls.length ? Math.round(yes/calls.length*100)+"%" : "–","said they're going in store"],[Object.keys(days).length,"days with calls"]]
+    .map(([v,l]) => `<div class="kpi"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join("");
+  $("logTable").tBodies[0].innerHTML = calls.length ? calls.map(c => {
+    const d = new Date(c.t), ok = !isNaN(d);
+    return `<tr><td data-l="Date">${ok?esc(d.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})):""}</td><td data-l="Time">${ok?esc(d.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})):""}</td><td data-l="Buying for">${esc(c.who)}</td><td data-l="Budget" class="num">${c.budget!=null?esc(money(c.budget)):""}</td><td data-l="Suggested">${esc((c.picks||[]).join("; "))}${c.liked?" ✓":""}</td><td data-l="In store?">${esc(c.instore||"")}</td></tr>`;
+  }).join("") : '<tr><td colspan="6" class="note">No calls logged yet. Press Log this call at the end of each call.</td></tr>';
+}
+$("copyCsv").onclick = async () => {
+  const rows = [["Date","Time","Buying for","Budget","Suggested","Caller liked","Going in store"]].concat(calls.map(c => { const d = new Date(c.t); return [dayKey(d), d.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}), c.who, c.budget ?? "", (c.picks||[]).join("; "), c.liked ? "yes" : "", c.instore]; }));
+  const csv = rows.map(r => r.map(v => '"' + String(v).replace(/"/g,'""') + '"').join(",")).join("\n");
+  try { await navigator.clipboard.writeText(csv); toast("Copied. Paste into a spreadsheet"); }
+  catch (e) { $("csvOut").hidden = false; $("csvOut").value = csv; $("csvOut").select(); toast("Select all and copy the box below"); }
+};
+
+// catalogue editing
+function forText(p){ if (p.who && p.who.length === 1 && p.who[0] === "kid") return "Kids"; return p.g === "f" ? "Her" : p.g === "m" ? "Him" : "Anyone"; }
+function renderCat(){
+  const s = $("catSearch").value.trim().toLowerCase();
+  const list = catalogue().filter(p => !s || (p.n + " " + p.b + " " + p.c).toLowerCase().includes(s)).sort((a,b) => (b.pri?1:0)-(a.pri?1:0) || a.c.localeCompare(b.c) || a.p-b.p);
+  $("catTable").tBodies[0].innerHTML = list.map(p => `<tr data-id="${esc(p.id)}">
+    <td data-l="Product"><b>${esc(p.n)}</b><br><span class="note">${esc(p.c)}${p.custom?' · <button class="liked" data-del="1" style="min-height:30px;padding:2px 8px">Remove</button>':''}</span></td>
+    <td data-l="For">${esc(forText(p))}</td>
+    <td data-l="Price £" class="num"><input type="number" step="0.01" min="0" data-f="p" value="${esc(p.p)}" aria-label="Price"></td>
+    <td data-l="Offer"><input type="text" data-f="o" value="${esc(p.o||"")}" placeholder="None" aria-label="Offer"></td>
+    <td data-l="Push"><input type="checkbox" data-f="pri" ${p.pri?"checked":""} aria-label="Push this product"></td>
+    <td data-l="In store"><input type="checkbox" data-f="instock" ${p.hide?"":"checked"} aria-label="In store"></td>
+    <td data-l="Price source" class="src ${p.custom?"":p.src}">${p.custom?"Added by team":over[p.id]&&over[p.id].p!=null?"Updated by team":p.src==="s26"?"Seen Nov 2026":"Typical, check"}</td></tr>`).join("");
+}
+$("catSearch").oninput = renderCat;
+$("catTable").addEventListener("change", async e => {
+  const f = e.target.dataset.f; if (!f) return;
+  const id = e.target.closest("tr").dataset.id;
+  const cust = customs.find(c => c.id === id);
+  const patch = {};
+  if (f === "p") { const v = Number(e.target.value); if (!(v >= 0)) return; patch.p = v; }
+  if (f === "o") patch.o = e.target.value.slice(0, 80);
+  if (f === "pri") patch.pri = e.target.checked;
+  if (f === "instock") patch.hide = !e.target.checked;
+  if (cust) Object.assign(cust, patch); else over[id] = Object.assign({}, over[id], patch);
+  render();
+  if (!db) { $("catStatus").textContent = "Changes apply on this screen only right now."; return; }
+  try { await db.collection("items").doc(id).set(cust ? cust : over[id]); toast("Saved for everyone"); }
+  catch (err) { $("catStatus").textContent = "Couldn't save that change for everyone. You may only have view access."; }
+});
+$("catTable").addEventListener("click", async e => {
+  if (!e.target.dataset.del) return;
+  const id = e.target.closest("tr").dataset.id;
+  customs = customs.filter(c => c.id !== id); renderCat(); render();
+  if (db) { try { await db.collection("items").doc(id).delete(); } catch (err) {} }
+});
+$("addForm").onsubmit = async e => {
+  e.preventDefault();
+  const g = $("fG").value, words = $("fK").value.toLowerCase();
+  const k = Object.keys(GF.INTLABEL).filter(x => words.includes(x) || words.includes(GF.INTLABEL[x].toLowerCase()));
+  const who = g === "kid" ? ["kid"] : ["her","him","friend","partner","mum","dad","gran"].filter(w => g === "u" || (g === "f" ? ["her","mum","gran","friend","partner"] : ["him","dad","gran","friend","partner"]).includes(w));
+  if (/teen/.test(words)) who.push("teen"); if (/santa|colleague/.test(words)) who.push("santa");
+  const item = {id: "c-" + Date.now().toString(36), custom: true, n: $("fN").value.trim().slice(0,90), b: $("fB").value.trim().slice(0,40), p: Number($("fP").value), o: $("fO").value.trim().slice(0,80), c: $("fC").value, g: g === "kid" ? "u" : g, who, a: g === "kid" ? [2,12] : [12,99], k, src: "team", pri: true, pitch: $("fS").value.trim().slice(0,200)};
+  if (!item.n || !(item.p >= 0)) return;
+  customs.push(item); e.target.reset(); renderCat(); render(); toast("Product added and pushed to the top");
+  if (db) { try { await db.collection("items").doc(item.id).set(item); } catch (err) { $("catStatus").textContent = "Added on this screen only. Saving for everyone failed."; } }
+};
+
+// routing
+function route(){
+  const h = (location.hash || "#finder").slice(1);
+  const v = ["finder","catalogue","log"].includes(h) ? h : "finder";
+  ["finder","catalogue","log"].forEach(x => { $("view-" + x).hidden = x !== v; $("nav-" + x).toggleAttribute("aria-current", x === v); if (x === v) $("nav-" + x).setAttribute("aria-current","page"); });
+  if (v === "catalogue") renderCat(); if (v === "log") renderLog();
+}
+window.addEventListener("hashchange", route);
+
+// Claude picks
+$("ask").onclick = async () => {
+  const desc = $("desc").value.trim(); const q = query();
+  if (!desc && !sel.g && !sel.b && !sel.i.size) { $("askNote").textContent = "Type what the caller said first."; return; }
+  const cat = catalogue().filter(p => !p.hide);
+  const lines = cat.map(p => [p.id, p.n, "£" + p.p, p.o || "-", forText(p), "ages " + p.a.join("-"), (p.k||[]).join("/"), p.pri ? "PRIORITY" : ""].join(" | ")).join("\n");
+  const prompt = `You help a Boots Christmas gift hotline. A shopper standing outside Boots in Westfield London described who they're buying for.\nCaller said: "${desc}"\nButtons tapped: ${[sel.g, sel.b ? "budget up to £" + B.find(x=>x[0]===sel.b)[3] : "", [...sel.i].join(", ")].filter(Boolean).join("; ") || "none"}\nChoose the 6 best gifts ONLY from this catalogue (id | name | price | offer | for | ages | tags | priority). Respect the budget if one is given. Prefer PRIORITY items when they genuinely fit. Never suggest medicines or health products and make no health claims. Boots offers running today: ${activeDeals().map(x => x.t).join("; ") || "none"}. Prefer gifts covered by these offers when they suit the person. Give fragrance and Christmas gift sets priority: include at least two fragrance picks and favour festive gift sets when they suit the person. Vary the kinds of gift.\n${lines}\nReply with only JSON: {"picks":[{"id":"catalogue id","say":"one warm sentence, under 25 words, the operator reads aloud to the caller explaining why it suits that person"}]}`;
+  const btn = $("ask"); btn.disabled = true; $("askNote").textContent = "Asking Claude…";
+  try {
+    const r = await sample.json(prompt, {modelTier: "quick"});
+    const picks = (r && Array.isArray(r.picks) ? r.picks : []).map(x => { const p = cat.find(c => c.id === String(x && x.id)); return p ? {p, say: String(x.say || "").slice(0, 220), why: []} : null; }).filter(Boolean).slice(0,6);
+    if (picks.length) { aiPicks = picks; render(); $("askNote").textContent = "Claude's picks are showing. Type or tap anything to go back to the instant picks."; }
+    else $("askNote").textContent = "Claude didn't find a match. Use the instant picks.";
+  } catch (e) {
+    if (["not_granted","sampling_disabled","not_declared","capability_disabled","capability_removed"].includes(e && e.code)) { btn.hidden = true; $("askNote").textContent = ""; }
+    else $("askNote").textContent = e && e.code === "rate_limited" ? "Claude is busy. Try again in a minute." : "Couldn't reach Claude. The instant picks still work.";
+  } finally { btn.disabled = false; }
+};
+
+// boot
+$("desc").value = "mum, 60s, loves a bath, about £30";
+dealDays(); renderDeals(); chips(); render(); route(); renderLog();
+(async () => {
+  if (!window.claude || !claude.use) { $("catStatus").textContent = $("logStatus").textContent = "Preview: changes and logged calls are not saved."; return; }
+  claude.use("sample").then(s => { if (s) { sample = s; $("ask").hidden = false; } });
+  db = await claude.use("db");
+  if (!db) { $("catStatus").textContent = $("logStatus").textContent = "Preview: changes and logged calls are not saved."; return; }
+  const timer = setTimeout(() => { $("logStatus").textContent = "Can't reach the shared log yet. Calls you log will appear when it connects."; }, 10000);
+  db.doc("settings/deals").onSnapshot(d => { const v = d.exists ? d.data() : null; deals = v && Array.isArray(v.items) && v.items.length ? v.items.map(x => ({t: String(x.t || ""), d: String(x.d || ""), s: String(x.s || x.t || "").slice(0, 40), from: /^\d{4}-\d{2}-\d{2}$/.test(x.from) ? x.from : "", to: /^\d{4}-\d{2}-\d{2}$/.test(x.to) ? x.to : "", m: MATCH[x.m] ? x.m : ""})) : null; renderDeals(); render(); }, () => {});
+  db.collection("items").onSnapshot(snap => {
+    over = {}; customs = [];
+    snap.docs.forEach(d => { const v = d.data(); if (!v) return; if (v.custom) customs.push(Object.assign({}, v, {id: d.id, a: Array.isArray(v.a) ? v.a : [12,99], who: Array.isArray(v.who) ? v.who : [], k: Array.isArray(v.k) ? v.k : []})); else over[d.id] = v; });
+    render(); if (!$("view-catalogue").hidden) renderCat();
+  }, () => { $("catStatus").textContent = "Couldn't load the team's catalogue changes."; });
+  db.collection("calls").orderBy("t","desc").limit(1000).onSnapshot(snap => {
+    clearTimeout(timer); $("logStatus").textContent = "";
+    calls = snap.docs.map(d => d.data()).filter(Boolean); renderLog();
+  }, () => { clearTimeout(timer); $("logStatus").textContent = "Couldn't load the shared log. Calls are kept on this screen."; });
+})();
+}
+</script>
+</body>
+</html>
